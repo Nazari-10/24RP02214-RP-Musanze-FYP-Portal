@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<div class="auth-wrap"><div class="auth-card">
+  <div class="auth-icon"><i class="bi bi-shield-lock"></i></div>
+  <h2>Welcome back</h2><p class="muted">Sign in to your FYP Portal account.</p>
+  <form method="post" action="/login">
+    <div class="mb-3"><label class="form-label">Username / Registration Number / Email</label><input class="form-control" name="identity" required autocomplete="username" placeholder="Enter your account ID"></div>
+    <div class="mb-3"><label class="form-label">Password</label><input class="form-control" type="password" name="password" required autocomplete="current-password" placeholder="Enter password"></div>
+    <button class="btn btn-primary w-100 btn-lg">Login <i class="bi bi-arrow-right"></i></button>
+  </form>
+  <p class="text-center mt-3 mb-0 muted">Student new here? <a href="/register">Create an account</a></p>
+</div></div>
+<%- include('../partials/footer') %>

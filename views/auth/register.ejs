@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<div class="form-shell"><div class="form-heading"><span class="eyebrow">JOIN THE PORTAL</span><h2>Student registration</h2><p class="muted">Create your student account to submit and track your final year project.</p></div>
+<form method="post" action="/register" class="panel-card">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" name="full_name" required></div>
+    <div class="col-md-6"><label class="form-label">Registration number *</label><input class="form-control" name="registration_number" required></div>
+    <div class="col-md-6"><label class="form-label">Email address *</label><input class="form-control" type="email" name="email" required></div>
+    <div class="col-md-6"><label class="form-label">Gender *</label><select class="form-select" name="gender" required><option value="">Choose gender</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+    <div class="col-12"><label class="form-label">Program / Option *</label><select class="form-select" name="program_id" required><option value="">Select your program</option><% programs.forEach(p => { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select><div class="form-text">Programs are managed by the administrator.</div></div>
+    <div class="col-md-6"><label class="form-label">Password *</label><input class="form-control" type="password" name="password" minlength="8" required></div>
+    <div class="col-md-6"><label class="form-label">Confirm password *</label><input class="form-control" type="password" name="confirm_password" minlength="8" required></div>
+  </div>
+  <div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2"><a href="/login" class="muted">Already registered? Login</a><button class="btn btn-primary px-4">Create account <i class="bi bi-check2"></i></button></div>
+</form></div>
+<%- include('../partials/footer') %>

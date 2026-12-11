@@ -1,0 +1,317 @@
+
+<%- include('../partials/header') %>
+
+<style>
+  .messages-page {
+    max-width: 1150px;
+    margin: 0 auto;
+  }
+
+  .messages-header {
+    margin-bottom: 25px;
+  }
+
+  .messages-header h2 {
+    font-weight: 800;
+    margin-bottom: 7px;
+  }
+
+  .messages-header p {
+    color: var(--bs-secondary-color);
+    margin-bottom: 0;
+  }
+
+  .messages-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .messages-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .messages-search {
+    max-width: 350px;
+    width: 100%;
+    position: relative;
+  }
+
+  .messages-search i {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--bs-secondary-color);
+  }
+
+  .messages-search input {
+    padding-left: 38px;
+    border-radius: 10px;
+  }
+
+  .supervisor-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .supervisor-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 18px;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 15px;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color .2s ease, background .2s ease;
+  }
+
+  .supervisor-item:hover {
+    border-color: var(--bs-primary);
+    background: var(--bs-tertiary-bg);
+    color: inherit;
+  }
+
+  .supervisor-avatar {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+    font-size: 21px;
+    font-weight: 800;
+  }
+
+  .supervisor-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .supervisor-name {
+    font-weight: 750;
+    margin-bottom: 4px;
+  }
+
+  .supervisor-email {
+    font-size: 13px;
+    color: var(--bs-secondary-color);
+    overflow-wrap: anywhere;
+  }
+
+  .supervisor-project {
+    font-size: 12px;
+    color: var(--bs-secondary-color);
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+  }
+
+  .supervisor-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .unread-badge {
+    min-width: 23px;
+    height: 23px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 7px;
+    border-radius: 20px;
+    background: var(--bs-primary);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .chat-arrow {
+    color: var(--bs-secondary-color);
+  }
+
+  .empty-messages {
+    text-align: center;
+    padding: 65px 20px;
+    background: var(--bs-body-bg);
+    border: 1px dashed var(--bs-border-color);
+    border-radius: 16px;
+  }
+
+  .empty-messages i {
+    font-size: 48px;
+    color: var(--bs-secondary-color);
+    margin-bottom: 15px;
+  }
+
+  @media(max-width: 576px) {
+    .supervisor-item {
+      padding: 14px;
+      gap: 11px;
+    }
+
+    .supervisor-avatar {
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+    }
+
+    .supervisor-meta {
+      gap: 5px;
+    }
+  }
+</style>
+
+<div class="messages-page">
+
+  <div class="messages-header">
+    <span class="eyebrow">STUDENT WORKSPACE</span>
+    <h2>My Messages</h2>
+    <p>
+      Communicate with your assigned project supervisors.
+    </p>
+  </div>
+
+  <div class="messages-toolbar">
+
+    <div>
+      <h5 class="fw-bold mb-1">Your Supervisors</h5>
+      <p class="text-secondary small mb-0">
+        Select a supervisor to open your conversation.
+      </p>
+    </div>
+
+    <div class="messages-search">
+      <i class="bi bi-search"></i>
+      <input
+        type="search"
+        id="supervisorSearch"
+        class="form-control"
+        placeholder="Search supervisor..."
+        autocomplete="off">
+    </div>
+
+  </div>
+
+  <% if (supervisors && supervisors.length > 0) { %>
+
+    <div class="supervisor-list" id="supervisorList">
+
+      <% supervisors.forEach(supervisor => { %>
+
+        <a
+          href="/student/messages/<%= supervisor.supervisor_id %>"
+          class="supervisor-item"
+          data-search="<%= (supervisor.supervisor_name + ' ' + supervisor.supervisor_email + ' ' + (supervisor.project_titles || '')).toLowerCase() %>">
+
+          <div class="supervisor-avatar">
+            <%= (supervisor.supervisor_name || 'S').charAt(0).toUpperCase() %>
+          </div>
+
+          <div class="supervisor-info">
+
+            <div class="supervisor-name">
+              <%= supervisor.supervisor_name %>
+            </div>
+
+            <div class="supervisor-email">
+              <i class="bi bi-envelope me-1"></i>
+              <%= supervisor.supervisor_email %>
+            </div>
+
+            <% if (supervisor.project_titles) { %>
+              <div class="supervisor-project">
+                <i class="bi bi-folder2-open me-1"></i>
+                Project: <%= supervisor.project_titles %>
+              </div>
+            <% } %>
+
+          </div>
+
+          <div class="supervisor-meta">
+
+            <% if (Number(supervisor.unread_count) > 0) { %>
+              <span class="unread-badge">
+                <%= supervisor.unread_count %>
+              </span>
+            <% } %>
+
+            <i class="bi bi-chevron-right chat-arrow"></i>
+
+          </div>
+
+        </a>
+
+      <% }) %>
+
+    </div>
+
+    <div class="empty-messages d-none" id="noSearchResults">
+      <i class="bi bi-search"></i>
+      <h5 class="fw-bold">No Supervisor Found</h5>
+      <p class="text-secondary mb-0">
+        Try searching with another name or project.
+      </p>
+    </div>
+
+  <% } else { %>
+
+    <div class="empty-messages">
+
+      <i class="bi bi-chat-square-dots"></i>
+
+      <h5 class="fw-bold">No Supervisor Assigned Yet</h5>
+
+      <p class="text-secondary mb-0">
+        Your assigned supervisor will appear here.
+        You will be able to communicate with them after assignment.
+      </p>
+
+    </div>
+
+  <% } %>
+
+</div>
+
+<script>
+  const supervisorSearch = document.getElementById('supervisorSearch');
+  const supervisorItems = document.querySelectorAll('.supervisor-item');
+  const noSearchResults = document.getElementById('noSearchResults');
+  const supervisorList = document.getElementById('supervisorList');
+
+  if (supervisorSearch) {
+    supervisorSearch.addEventListener('input', function () {
+      const searchValue = this.value.toLowerCase().trim();
+      let visibleCount = 0;
+
+      supervisorItems.forEach(item => {
+        const searchText = item.dataset.search || '';
+        const matches = searchText.includes(searchValue);
+
+        item.style.display = matches ? 'flex' : 'none';
+
+        if (matches) visibleCount++;
+      });
+
+      if (noSearchResults && supervisorList) {
+        noSearchResults.classList.toggle(
+          'd-none',
+          visibleCount !== 0
+        );
+      }
+    });
+  }
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,63 @@
+
+<%- include('../partials/header') %>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+  <div>
+    <span class="eyebrow">SUPERVISOR WORKSPACE</span>
+    <h2>Assigned projects</h2>
+    <p class="muted mb-0">Projects assigned to your supervisor account.</p>
+  </div>
+
+  <a href="/supervisor/messages" class="btn btn-outline-primary">
+    <i class="bi bi-chat-dots"></i> Messages
+  </a>
+
+</div>
+
+<div class="panel-card">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Student</th>
+          <th>Registration no.</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% if (!projects.length) { %>
+          <tr>
+            <td colspan="5" class="text-center muted py-4">
+              No projects assigned yet.
+            </td>
+          </tr>
+        <% } %>
+
+        <% projects.forEach(p => { %>
+          <tr>
+            <td><strong><%= p.title %></strong></td>
+            <td><%= p.student_name %></td>
+            <td><%= p.registration_number || '-' %></td>
+            <td>
+              <span class="badge text-bg-secondary">
+                <%= p.status %>
+              </span>
+            </td>
+            <td>
+              <a href="/supervisor/projects/<%= p.id %>"
+                 class="btn btn-sm btn-primary">
+                View Details
+              </a>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

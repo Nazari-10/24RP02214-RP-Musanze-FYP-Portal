@@ -1,0 +1,715 @@
+
+<%- include('../partials/header') %>
+
+<style>
+.project-form-wrapper {
+  max-width: 950px;
+  margin: 0 auto;
+}
+
+.project-form-card {
+  padding: 28px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 18px;
+  background: var(--bs-body-bg);
+}
+
+.project-form-card h4 {
+  font-weight: 800;
+}
+
+.project-form-card .form-label {
+  font-weight: 650;
+}
+
+.project-form-card .form-control {
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.project-form-card textarea {
+  resize: vertical;
+}
+
+.project-guideline {
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.similarity-panel {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 22px;
+  display: none;
+}
+
+.similarity-result {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.similarity-meter {
+  height: 8px;
+  border-radius: 20px;
+  background: var(--bs-secondary-bg);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.similarity-meter-fill {
+  height: 100%;
+  border-radius: 20px;
+  background: var(--bs-primary);
+  transition: width .3s ease;
+}
+
+.similarity-field {
+  margin-top: 13px;
+}
+
+.similarity-field-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.similarity-owner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+.similarity-error {
+  color: var(--bs-danger);
+}
+
+.similarity-success {
+  color: var(--bs-success);
+}
+
+.similarity-warning {
+  color: var(--bs-warning-text-emphasis);
+}
+
+.similarity-blocked {
+  border: 1px solid var(--bs-danger);
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 15px;
+}
+
+.similarity-clear {
+  border: 1px solid var(--bs-success);
+  background: var(--bs-success-bg-subtle);
+  color: var(--bs-success-text-emphasis);
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 15px;
+}
+
+#submitButton:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+@media(max-width:576px) {
+  .project-form-card {
+    padding: 18px;
+  }
+}
+</style>
+
+<div class="project-form-wrapper">
+
+  <div class="mb-4">
+    <span class="eyebrow">STUDENT WORKSPACE</span>
+    <h2 class="fw-bold mt-2">Submit New Project</h2>
+    <p class="muted">
+      Submit your final year project proposal for Program review.
+    </p>
+  </div>
+
+  <div class="project-form-card">
+
+    <div class="mb-4">
+      <h4>Project Information</h4>
+      <p class="muted">
+        Provide clear information about your proposed project.
+      </p>
+    </div>
+
+    <% if (typeof formError !== 'undefined' && formError) { %>
+      <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <%= formError %>
+      </div>
+    <% } %>
+
+    <form action="/student/projects" method="POST" id="projectForm">
+
+      <div class="mb-4">
+        <label for="projectTitle" class="form-label">
+          Project Title *
+        </label>
+
+        <input
+          type="text"
+          name="title"
+          id="projectTitle"
+          class="form-control"
+          placeholder="Enter your project title"
+          maxlength="220"
+          value="<%= typeof oldInput !== 'undefined' && oldInput ? oldInput.title : '' %>"
+          required
+        >
+      </div>
+
+      <div class="mb-4">
+        <label for="projectAbstract" class="form-label">
+          Project Abstract *
+        </label>
+
+        <textarea
+          name="abstract"
+          id="projectAbstract"
+          class="form-control"
+          rows="6"
+          placeholder="Describe your project, its purpose, objectives and expected outcomes..."
+          required
+        ><%= typeof oldInput !== 'undefined' && oldInput ? oldInput.abstract : '' %></textarea>
+      </div>
+
+      <div class="mb-4">
+        <label for="projectProblem" class="form-label">
+          Problem Statement *
+        </label>
+
+        <textarea
+          name="problem_statement"
+          id="projectProblem"
+          class="form-control"
+          rows="6"
+          placeholder="Explain the problem your project intends to solve..."
+          required
+        ><%= typeof oldInput !== 'undefined' && oldInput ? oldInput.problem_statement : '' %></textarea>
+      </div>
+
+      <!-- PROJECT SIMILARITY CHECKER -->
+      <div class="similarity-panel" id="similarityPanel">
+
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <h5 class="mb-2">
+            <i class="bi bi-shield-check me-2"></i>
+            Project Similarity Check
+          </h5>
+
+          <span class="badge text-bg-secondary" id="checkedCount">
+            Waiting
+          </span>
+        </div>
+
+        <p class="muted mb-2" id="similarityMessage" aria-live="polite">
+          Waiting for project information...
+        </p>
+
+        <div id="similarityResults"></div>
+
+        <div id="similarityDecision"></div>
+
+        <small class="muted d-block mt-3">
+          Similarity percentages are estimates based on text comparison.
+          They do not prove plagiarism or guarantee originality.
+        </small>
+
+      </div>
+
+      <div class="project-guideline alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        Your proposal will be checked against existing projects.
+        Projects with similarity of 80% or higher cannot be submitted.
+      </div>
+
+      <div class="d-flex justify-content-between flex-wrap gap-2 mt-4">
+
+        <a href="/student/projects" class="btn btn-outline-secondary">
+          Cancel
+        </a>
+
+        <button type="submit" class="btn btn-primary" id="submitButton">
+          <i class="bi bi-send me-2"></i>
+          Submit Project
+        </button>
+
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  const form = document.getElementById('projectForm');
+
+  const title = document.getElementById('projectTitle');
+  const abstract = document.getElementById('projectAbstract');
+  const problem = document.getElementById('projectProblem');
+
+  const panel = document.getElementById('similarityPanel');
+  const message = document.getElementById('similarityMessage');
+  const results = document.getElementById('similarityResults');
+  const checkedCount = document.getElementById('checkedCount');
+  const decision = document.getElementById('similarityDecision');
+  const submitButton = document.getElementById('submitButton');
+
+  let timer = null;
+  let requestNumber = 0;
+  let controller = null;
+
+  // null = not checked yet
+  // true = blocked
+  // false = allowed
+  let similarityBlocked = null;
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, function (char) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[char];
+    });
+  }
+
+  function showMessage(text, type = '') {
+    message.textContent = text;
+    message.className = type || 'muted mb-2';
+  }
+
+  function setSubmitState(blocked) {
+    similarityBlocked = blocked;
+    submitButton.disabled = blocked === true;
+  }
+
+  function renderFieldScore(label, score) {
+
+    const percentage = Math.max(
+      0,
+      Math.min(100, Number(score) || 0)
+    );
+
+    return `
+      <div class="similarity-field">
+
+        <div class="similarity-field-header">
+          <span>${escapeHTML(label)}</span>
+          <strong>${percentage.toFixed(1)}%</strong>
+        </div>
+
+        <div class="similarity-meter">
+          <div
+            class="similarity-meter-fill"
+            style="width: ${percentage}%">
+          </div>
+        </div>
+
+      </div>
+    `;
+  }
+
+  function renderProject(project) {
+
+    const percentage = Math.max(
+      0,
+      Math.min(100, Number(project.similarity) || 0)
+    );
+
+    const badgeClass = percentage >= 80
+      ? 'text-bg-danger'
+      : percentage >= 60
+        ? 'text-bg-warning'
+        : 'text-bg-secondary';
+
+    const matchedFields = Array.isArray(project.matchedFields)
+      ? project.matchedFields
+      : [];
+
+    const item = document.createElement('div');
+
+    item.className = 'similarity-result';
+
+    item.innerHTML = `
+
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+
+        <strong>
+          ${escapeHTML(project.title)}
+        </strong>
+
+        <span class="badge ${badgeClass}">
+          ${percentage.toFixed(1)}% Overall Similarity
+        </span>
+
+      </div>
+
+      <div class="similarity-owner">
+
+        <i class="bi bi-person-circle"></i>
+
+        <span>
+          Submitted by:
+          <strong>
+            ${escapeHTML(project.student_name || 'Unknown student')}
+          </strong>
+        </span>
+
+      </div>
+
+      <p class="muted small mb-1 mt-2">
+        <i class="bi bi-mortarboard me-1"></i>
+        Program:
+        ${escapeHTML(project.program_name || 'Not specified')}
+      </p>
+
+      <p class="small mb-2">
+        <strong>Matching sections:</strong>
+        ${matchedFields.length
+          ? escapeHTML(matchedFields.join(', '))
+          : 'No matching sections identified'}
+      </p>
+
+      <div class="mt-3">
+
+        <strong class="small">Similarity by section</strong>
+
+        ${renderFieldScore(
+          'Title Similarity',
+          project.titleSimilarity
+        )}
+
+        ${renderFieldScore(
+          'Abstract Similarity',
+          project.abstractSimilarity
+        )}
+
+        ${renderFieldScore(
+          'Problem Statement Similarity',
+          project.problemSimilarity
+        )}
+
+      </div>
+
+    `;
+
+    results.appendChild(item);
+  }
+
+  async function checkSimilarity() {
+
+    const projectTitle = title.value.trim();
+    const projectAbstract = abstract.value.trim();
+    const projectProblem = problem.value.trim();
+
+    if (
+      projectTitle.length < 3 ||
+      projectAbstract.length < 20 ||
+      projectProblem.length < 20
+    ) {
+      requestNumber++;
+
+      if (controller) {
+        controller.abort();
+      }
+
+      panel.style.display = 'none';
+      results.innerHTML = '';
+      decision.innerHTML = '';
+      checkedCount.textContent = 'Waiting';
+
+      setSubmitState(false);
+
+      return;
+    }
+
+    const currentRequest = ++requestNumber;
+
+    if (controller) {
+      controller.abort();
+    }
+
+    controller = new AbortController();
+
+    panel.style.display = 'block';
+
+    checkedCount.textContent = 'Checking...';
+
+    showMessage('Searching existing student projects...');
+
+    results.innerHTML = '';
+    decision.innerHTML = '';
+
+    // Prevent submission until the latest check finishes.
+    setSubmitState(null);
+
+    try {
+
+      const response = await fetch('/student/check-similarity', {
+        method: 'POST',
+
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+
+        credentials: 'same-origin',
+
+        signal: controller.signal,
+
+        body: JSON.stringify({
+          title: projectTitle,
+          abstract: projectAbstract,
+          problem_statement: projectProblem
+        })
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+
+      if (!contentType.includes('application/json')) {
+        throw new Error(
+          'Server did not return JSON. Check the student route and server middleware.'
+        );
+      }
+
+      const data = await response.json();
+
+      if (currentRequest !== requestNumber) return;
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || 'The similarity check could not be completed.'
+        );
+      }
+
+      const matches = Array.isArray(data.matches)
+        ? data.matches
+        : [];
+
+      checkedCount.textContent =
+        `${matches.length} similar result(s)`;
+
+      // No matching projects >= 1%.
+      if (matches.length === 0) {
+
+        showMessage(
+          'No similar projects were found in the current database.',
+          'similarity-success'
+        );
+
+        decision.innerHTML = `
+          <div class="similarity-clear">
+            <i class="bi bi-check-circle me-2"></i>
+            No matching projects of 1% or higher were found.
+            You can submit your proposal.
+          </div>
+        `;
+
+        setSubmitState(false);
+
+        return;
+      }
+
+      const highest = Number(matches[0].similarity || 0);
+
+      // Display every matching project.
+      matches.forEach(renderProject);
+
+      // Block when highest similarity is 80% or higher.
+      if (highest >= 80) {
+
+        showMessage(
+          'High similarity detected. Your project cannot be submitted.',
+          'similarity-error'
+        );
+
+        decision.innerHTML = `
+          <div class="similarity-blocked">
+
+            <strong>
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              Submission Blocked
+            </strong>
+
+            <p class="mb-0 mt-2">
+              The highest similarity is ${highest.toFixed(1)}%.
+              The required limit is below 80%.
+              Please review the matching project and revise your proposal.
+            </p>
+
+          </div>
+        `;
+
+        setSubmitState(true);
+
+      } else {
+
+        showMessage(
+          'Related projects found. Review their similarities carefully.',
+          'similarity-warning'
+        );
+
+        decision.innerHTML = `
+          <div class="similarity-clear">
+
+            <i class="bi bi-check-circle me-2"></i>
+
+            Highest similarity:
+            <strong>${highest.toFixed(1)}%</strong>.
+
+            Your project is below the 80% submission blocking limit.
+            You can submit your proposal.
+          </div>
+        `;
+
+        setSubmitState(false);
+      }
+
+    } catch (error) {
+
+      if (error.name === 'AbortError') return;
+
+      if (currentRequest !== requestNumber) return;
+
+      checkedCount.textContent = 'Check failed';
+
+      showMessage(
+        error.message || 'Similarity check is currently unavailable.',
+        'similarity-error'
+      );
+
+      decision.innerHTML = `
+        <div class="similarity-blocked">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          Similarity could not be verified. Please try again.
+        </div>
+      `;
+
+      // Do not allow submission when checking fails.
+      setSubmitState(null);
+
+      console.error('Similarity Checker Error:', error);
+    }
+  }
+
+  function scheduleCheck() {
+
+    clearTimeout(timer);
+
+    requestNumber++;
+
+    if (controller) {
+      controller.abort();
+    }
+
+    const hasEnoughInformation =
+      title.value.trim().length >= 3 &&
+      abstract.value.trim().length >= 20 &&
+      problem.value.trim().length >= 20;
+
+    if (!hasEnoughInformation) {
+      panel.style.display = 'none';
+      results.innerHTML = '';
+      decision.innerHTML = '';
+      checkedCount.textContent = 'Waiting';
+
+      setSubmitState(false);
+
+      return;
+    }
+
+    panel.style.display = 'block';
+
+    checkedCount.textContent = 'Waiting...';
+
+    showMessage(
+      'Your information changed. Preparing a new similarity check...'
+    );
+
+    results.innerHTML = '';
+    decision.innerHTML = '';
+
+    setSubmitState(null);
+
+    timer = setTimeout(checkSimilarity, 700);
+  }
+
+  // Check whenever the student changes a field.
+  title.addEventListener('input', scheduleCheck);
+  abstract.addEventListener('input', scheduleCheck);
+  problem.addEventListener('input', scheduleCheck);
+
+  // Prevent submission if similarity is 80% or higher
+  // or the latest check has not finished.
+  form.addEventListener('submit', function (event) {
+
+    if (similarityBlocked === true) {
+
+      event.preventDefault();
+
+      showMessage(
+        'Submission blocked because similarity is 80% or higher.',
+        'similarity-error'
+      );
+
+      panel.style.display = 'block';
+
+      decision.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+
+      return;
+    }
+
+    if (similarityBlocked === null) {
+
+      event.preventDefault();
+
+      panel.style.display = 'block';
+
+      showMessage(
+        'Please wait until the similarity check is completed.',
+        'similarity-error'
+      );
+
+      panel.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }
+
+  });
+
+  // Run checker when previous input is already available.
+  if (
+    title.value.trim().length >= 3 &&
+    abstract.value.trim().length >= 20 &&
+    problem.value.trim().length >= 20
+  ) {
+    scheduleCheck();
+  }
+
+});
+</script>
+
+<%- include('../partials/footer') %>

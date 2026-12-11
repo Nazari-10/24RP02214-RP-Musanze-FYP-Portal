@@ -1,0 +1,335 @@
+
+<%- include('../partials/header') %>
+
+<style>
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.chat-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.whatsapp-layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 570px;
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 16px;
+  background: var(--bs-body-bg);
+}
+
+.chat-sidebar {
+  border-right: 1px solid var(--bs-border-color);
+  min-width: 0;
+}
+
+.chat-sidebar-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.chat-search {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+  outline: none;
+}
+
+.chat-search:focus {
+  border-color: var(--bs-primary);
+}
+
+.student-chat-list {
+  max-height: 470px;
+  overflow-y: auto;
+}
+
+.student-chat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 18px;
+  text-decoration: none;
+  color: var(--bs-body-color);
+  border-bottom: 1px solid var(--bs-border-color);
+  transition: background .2s ease;
+}
+
+.student-chat-item:hover {
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+}
+
+.student-avatar {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(13, 110, 253, .12);
+  color: var(--bs-primary);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.student-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.student-info h6 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.student-info p {
+  font-size: 12px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-meta {
+  text-align: right;
+  font-size: 11px;
+}
+
+.unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 20px;
+  background: #198754;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chat-welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 35px;
+  min-width: 0;
+}
+
+.chat-welcome-icon {
+  width: 90px;
+  height: 90px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  background: rgba(13, 110, 253, .10);
+  color: var(--bs-primary);
+  font-size: 42px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 768px) {
+  .whatsapp-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-sidebar {
+    border-right: none;
+  }
+
+  .chat-welcome {
+    display: none;
+  }
+
+  .student-chat-list {
+    max-height: 500px;
+  }
+}
+</style>
+
+<div class="chat-page">
+
+  <div class="chat-heading">
+    <div>
+      <span class="eyebrow">SUPERVISOR WORKSPACE</span>
+      <h2 class="mb-1">WhatsApp Chat</h2>
+      <p class="muted mb-0">
+        Communicate with students assigned to your account.
+      </p>
+    </div>
+
+    <a href="/supervisor" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Dashboard
+    </a>
+  </div>
+
+  <div class="whatsapp-layout">
+
+    <!-- LEFT: STUDENT CONVERSATIONS -->
+    <div class="chat-sidebar">
+
+      <div class="chat-sidebar-header">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Chats</h5>
+
+          <span class="badge text-bg-primary">
+            <%= students ? students.length : 0 %> Students
+          </span>
+        </div>
+
+        <input
+          type="search"
+          id="studentSearch"
+          class="chat-search"
+          placeholder="Search students..."
+          autocomplete="off">
+      </div>
+
+      <div class="student-chat-list" id="studentChatList">
+
+        <% if (!students || students.length === 0) { %>
+
+          <div class="text-center py-5 px-3">
+            <i class="bi bi-people display-5 muted"></i>
+            <h6 class="mt-3">No assigned students</h6>
+            <p class="muted small">
+              Students assigned to you will appear here.
+            </p>
+          </div>
+
+        <% } else { %>
+
+          <% students.forEach(student => { %>
+
+            <a
+              href="/supervisor/messages/<%= student.student_id %>"
+              class="student-chat-item"
+              data-student-name="<%= student.student_name %>"
+              data-registration="<%= student.registration_number || '' %>">
+
+              <div class="student-avatar">
+                <%= (student.student_name || 'S').charAt(0).toUpperCase() %>
+              </div>
+
+              <div class="student-info">
+                <h6>
+                  <%= student.student_name %>
+                </h6>
+
+                <p class="muted">
+                  <%= student.registration_number || 'Student' %>
+                </p>
+
+                <p class="muted mt-1">
+                  <%= student.project_titles || 'Assigned student' %>
+                </p>
+              </div>
+
+              <div class="student-meta">
+
+                <% if (Number(student.unread_count) > 0) { %>
+                  <span class="unread-badge">
+                    <%= student.unread_count %>
+                  </span>
+                <% } else { %>
+                  <i class="bi bi-chat-dots muted"></i>
+                <% } %>
+
+                <% if (student.last_message_at) { %>
+                  <div class="muted mt-2">
+                    <%= new Date(student.last_message_at).toLocaleDateString() %>
+                  </div>
+                <% } %>
+
+              </div>
+
+            </a>
+
+          <% }); %>
+
+        <% } %>
+
+        <div id="noSearchResults" class="text-center py-4 muted" style="display:none;">
+          No student found.
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: CHAT WELCOME PANEL -->
+    <div class="chat-welcome">
+
+      <div class="chat-welcome-icon">
+        <i class="bi bi-chat-dots"></i>
+      </div>
+
+      <h3>Welcome to Supervisor Chat</h3>
+
+      <p class="muted" style="max-width:420px;">
+        Select a student from the conversation list to open a chat
+        and communicate about their final year project.
+      </p>
+
+      <div class="d-flex flex-wrap justify-content-center gap-3 mt-3">
+        <span class="small muted">
+          <i class="bi bi-chat-left-text"></i>
+          Private conversations
+        </span>
+
+        <span class="small muted">
+          <i class="bi bi-clock-history"></i>
+          Message history
+        </span>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+const studentSearch = document.getElementById('studentSearch');
+const studentItems = document.querySelectorAll('.student-chat-item');
+const noSearchResults = document.getElementById('noSearchResults');
+
+studentSearch.addEventListener('input', function () {
+  const searchValue = this.value.toLowerCase().trim();
+  let visibleCount = 0;
+
+  studentItems.forEach(item => {
+    const name = (item.dataset.studentName || '').toLowerCase();
+    const registration = (item.dataset.registration || '').toLowerCase();
+
+    const matches =
+      name.includes(searchValue) ||
+      registration.includes(searchValue);
+
+    item.style.display = matches ? 'flex' : 'none';
+
+    if (matches) visibleCount++;
+  });
+
+  noSearchResults.style.display =
+    visibleCount === 0 && studentItems.length > 0 ? 'block' : 'none';
+});
+</script>
+
+<%- include('../partials/footer') %>

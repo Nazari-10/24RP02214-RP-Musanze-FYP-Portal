@@ -1,0 +1,493 @@
+
+<%- include('../partials/header') %>
+
+<%
+  const projectList = Array.isArray(projects) ? projects : [];
+
+  const getStatus = (p) => String(p.status || 'pending').toLowerCase().trim();
+
+  const pendingCount = projectList.filter(p => getStatus(p) === 'pending').length;
+  const approvedCount = projectList.filter(p => getStatus(p) === 'approved').length;
+  const rejectedCount = projectList.filter(p => getStatus(p) === 'rejected').length;
+
+  const formatDate = (date) => {
+    if (!date) return 'Date unavailable';
+
+    const parsedDate = new Date(date);
+
+    if (isNaN(parsedDate.getTime())) return 'Date unavailable';
+
+    return parsedDate.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  };
+
+  const getStatusClass = (status) => {
+    switch (status) {
+      case 'pending': return 'status-pending';
+      case 'approved': return 'status-approved';
+      case 'rejected': return 'status-rejected';
+      case 'revision': return 'status-revision';
+      case 'completed':
+      case 'completed_recommended':
+        return 'status-completed';
+      default: return 'status-default';
+    }
+  };
+%>
+
+<style>
+.my-projects {
+  display: grid;
+  gap: 22px;
+}
+
+.projects-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.projects-header h2 {
+  font-weight: 800;
+}
+
+.project-stat {
+  padding: 20px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 16px;
+  background: var(--bs-body-bg);
+  height: 100%;
+}
+
+.project-stat small {
+  color: var(--bs-secondary-color);
+}
+
+.project-stat h3 {
+  font-weight: 800;
+  margin: 8px 0 0;
+}
+
+.project-toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.project-toolbar input {
+  min-width: 220px;
+  flex: 1;
+}
+
+.project-toolbar input,
+.project-toolbar select {
+  border-radius: 10px;
+}
+
+.project-table {
+  vertical-align: middle;
+  min-width: 760px;
+}
+
+.project-table th {
+  white-space: nowrap;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.project-table td {
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.project-number {
+  font-weight: 800;
+  color: var(--bs-secondary-color);
+  text-align: center;
+  width: 65px;
+}
+
+.project-title {
+  font-weight: 750;
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.project-status {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.status-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-revision {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-completed {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-default {
+  background: var(--bs-secondary-bg);
+  color: var(--bs-body-color);
+}
+
+.project-empty {
+  text-align: center;
+  padding: 55px 15px;
+}
+
+.project-empty i {
+  font-size: 48px;
+  color: #16a34a;
+}
+
+.project-empty h5 {
+  margin-top: 15px;
+  font-weight: 750;
+}
+
+.project-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.project-actions form {
+  margin: 0;
+}
+
+.project-actions .btn {
+  border-radius: 8px;
+}
+
+@media(max-width:576px) {
+  .projects-header .btn {
+    width: 100%;
+  }
+
+  .project-toolbar {
+    flex-direction: column;
+  }
+
+  .project-toolbar input,
+  .project-toolbar select {
+    width: 100%;
+    max-width: 100% !important;
+  }
+}
+</style>
+
+<div class="my-projects">
+
+  <div class="projects-header">
+    <div>
+      <span class="eyebrow">STUDENT WORKSPACE</span>
+      <h2 class="mb-1">My Projects</h2>
+      <p class="muted mb-0">
+        Manage your proposals and check their progress.
+      </p>
+    </div>
+
+    <a href="/student/projects/new" class="btn btn-primary">
+      <i class="bi bi-plus-lg me-1"></i>
+      Submit Project
+    </a>
+  </div>
+
+  <!-- PROJECT STATISTICS -->
+  <div class="row g-3">
+
+    <div class="col-6 col-lg-3">
+      <div class="project-stat">
+        <small>Total Projects</small>
+        <h3><%= projectList.length %></h3>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="project-stat">
+        <small>Pending</small>
+        <h3><%= pendingCount %></h3>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="project-stat">
+        <small>Approved</small>
+        <h3><%= approvedCount %></h3>
+      </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+      <div class="project-stat">
+        <small>Rejected</small>
+        <h3><%= rejectedCount %></h3>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="panel-card">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <h5 class="mb-1">My Submissions</h5>
+        <small class="muted">
+          View and track your submitted projects.
+        </small>
+      </div>
+
+      <span class="status-pill">
+        <%= projectList.length %> total
+      </span>
+    </div>
+
+    <% if (!projectList.length) { %>
+
+      <div class="project-empty">
+        <i class="bi bi-folder2-open"></i>
+        <h5>No projects submitted yet</h5>
+        <p class="muted">
+          You have not submitted a project proposal.
+        </p>
+
+        <a href="/student/projects/new" class="btn btn-primary">
+          <i class="bi bi-plus-lg me-1"></i>
+          Submit Your First Project
+        </a>
+      </div>
+
+    <% } else { %>
+
+      <!-- SEARCH AND FILTER -->
+      <div class="project-toolbar">
+
+        <input
+          type="search"
+          id="projectFilter"
+          class="form-control"
+          placeholder="Search project title..."
+        >
+
+        <select
+          id="statusFilter"
+          class="form-select"
+          style="max-width:220px"
+        >
+          <option value="all">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="revision">Revision</option>
+          <option value="completed">Completed</option>
+          <option value="completed_recommended">Completed Recommended</option>
+        </select>
+
+      </div>
+
+      <div class="table-responsive">
+
+        <table class="table project-table align-middle">
+
+          <thead>
+            <tr>
+              <th class="text-center">ID</th>
+              <th>Project</th>
+              <th>Status</th>
+              <th>Submitted</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="projectsTable">
+
+            <% projectList.forEach((p, index) => { %>
+
+              <%
+                const currentStatus = getStatus(p);
+                const projectTitle = p.title || 'Untitled project';
+                const projectDate = p.created_at || p.submitted_at || null;
+              %>
+
+              <tr
+                class="project-row"
+                data-title="<%= projectTitle.toLowerCase() %>"
+                data-status="<%= currentStatus %>"
+              >
+
+                <!-- ID / NUMBER -->
+                <td class="project-number">
+                  <%= index + 1 %>
+                </td>
+
+                <!-- PROJECT TITLE -->
+                <td>
+                  <span class="project-title">
+                    <%= projectTitle %>
+                  </span>
+                </td>
+
+                <!-- STATUS -->
+                <td>
+                  <span class="project-status <%= getStatusClass(currentStatus) %>">
+                    <%= currentStatus.replace(/_/g, ' ') %>
+                  </span>
+                </td>
+
+                <!-- SUBMITTED DATE -->
+                <td>
+                  <span class="text-nowrap">
+                    <i class="bi bi-calendar3 me-1"></i>
+                    <%= formatDate(projectDate) %>
+                  </span>
+                </td>
+
+                <!-- ACTIONS -->
+                <td>
+                  <div class="project-actions">
+
+                    <a
+                      href="/student/projects/<%= p.id %>"
+                      class="btn btn-sm btn-outline-primary"
+                      title="View project details"
+                    >
+                      <i class="bi bi-eye"></i>
+                    </a>
+
+                    <% if (currentStatus === 'pending') { %>
+
+                      <a
+                        href="/student/projects/<%= p.id %>/edit"
+                        class="btn btn-sm btn-outline-success"
+                        title="Edit project"
+                      >
+                        <i class="bi bi-pencil"></i>
+                      </a>
+
+                      <form
+                        method="POST"
+                        action="/student/projects/<%= p.id %>/delete"
+                        onsubmit="return confirm('Are you sure you want to delete this project?')"
+                      >
+                        <button
+                          type="submit"
+                          class="btn btn-sm btn-outline-danger"
+                          title="Delete project"
+                        >
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+
+                    <% } %>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            <% }) %>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <div id="noProjectsFound" class="project-empty d-none">
+        <i class="bi bi-search"></i>
+        <h5>No matching projects</h5>
+        <p class="muted">
+          Try another title or status.
+        </p>
+      </div>
+
+    <% } %>
+
+  </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  const search = document.getElementById('projectFilter');
+  const status = document.getElementById('statusFilter');
+  const rows = document.querySelectorAll('.project-row');
+  const empty = document.getElementById('noProjectsFound');
+
+  function filterProjects() {
+
+    if (!search || !status) return;
+
+    const keyword = search.value.toLowerCase().trim();
+    const selectedStatus = status.value;
+
+    let visible = 0;
+
+    rows.forEach(function (row) {
+
+      const title = row.dataset.title || '';
+      const rowStatus = row.dataset.status || '';
+
+      const matchesTitle = title.includes(keyword);
+
+      const matchesStatus =
+        selectedStatus === 'all' ||
+        rowStatus === selectedStatus;
+
+      const show = matchesTitle && matchesStatus;
+
+      row.style.display = show ? '' : 'none';
+
+      if (show) visible++;
+
+    });
+
+    if (empty) {
+      empty.classList.toggle('d-none', visible > 0);
+    }
+
+  }
+
+  if (search) {
+    search.addEventListener('input', filterProjects);
+  }
+
+  if (status) {
+    status.addEventListener('change', filterProjects);
+  }
+
+});
+</script>
+
+<%- include('../partials/footer') %>

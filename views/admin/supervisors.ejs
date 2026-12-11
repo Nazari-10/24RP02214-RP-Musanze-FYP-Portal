@@ -1,0 +1,929 @@
+<%- include('../partials/header') %>
+
+<style>
+  .supervisor-page .panel-card {
+    border-radius: 16px;
+    transition: box-shadow .25s ease;
+  }
+
+  .supervisor-page .panel-card:hover {
+    box-shadow: 0 8px 28px rgba(0,0,0,.08);
+  }
+
+  .supervisor-page .stat-card {
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .supervisor-page .stat-card i {
+    color: #16a36a;
+    opacity: .85;
+  }
+
+  .supervisor-page .form-control,
+  .supervisor-page .form-select {
+    min-height: 44px;
+    border-radius: 9px;
+  }
+
+  .supervisor-page .btn {
+    border-radius: 9px;
+    font-weight: 600;
+  }
+
+  .supervisor-search {
+    position: relative;
+  }
+
+  .supervisor-search .search-icon {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+    transform: translateY(-50%);
+    z-index: 2;
+    color: #16a36a;
+  }
+
+  .supervisor-search input {
+    min-height: 48px;
+    padding-left: 43px;
+    padding-right: 45px;
+    border-radius: 10px;
+    border: 1px solid rgba(100,116,139,.3);
+  }
+
+  .supervisor-search input:focus {
+    border-color: #16a36a;
+    box-shadow: 0 0 0 3px rgba(22,163,106,.12);
+  }
+
+  .supervisor-search .clear-search {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #64748b;
+    display: none;
+    z-index: 3;
+  }
+
+  .program-picker {
+    position: relative;
+  }
+
+  .program-picker input {
+    padding-right: 42px;
+  }
+
+  .program-picker .program-arrow {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #64748b;
+  }
+
+  .program-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    background: var(--bs-body-bg, #fff);
+    border: 1px solid rgba(100,116,139,.3);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.14);
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .program-dropdown.show {
+    display: block;
+  }
+
+  .program-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: var(--bs-body-color, #212529);
+  }
+
+  .program-option:hover {
+    background: rgba(22,163,106,.10);
+    color: #16a36a;
+  }
+
+  .program-option i {
+    color: #16a36a;
+  }
+
+  .program-empty {
+    padding: 14px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .selected-program {
+    display: none;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #16a36a;
+  }
+
+  .selected-program.show {
+    display: block;
+  }
+
+  .supervisor-table thead th {
+    white-space: nowrap;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #64748b;
+    padding: 15px 12px;
+  }
+
+  .supervisor-table tbody td {
+    padding: 14px 12px;
+  }
+
+  .supervisor-table tbody tr:hover {
+    background: rgba(22,163,106,.045);
+  }
+
+  .supervisor-avatar {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    background: rgba(22,163,106,.12);
+    color: #16a36a;
+  }
+
+  .search-result-info {
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  .no-search-results {
+    display: none;
+    padding: 35px 15px;
+    text-align: center;
+  }
+
+  .no-search-results i {
+    font-size: 40px;
+    color: #94a3b8;
+  }
+
+  .supervisor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .supervisor-actions form {
+    display: inline-block;
+  }
+
+  .edit-supervisor-modal .modal-content {
+    border: 0;
+    border-radius: 16px;
+  }
+
+  .edit-supervisor-modal .modal-header {
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  .edit-supervisor-modal .modal-footer {
+    border-top: 1px solid var(--bs-border-color);
+  }
+
+  @media (max-width: 576px) {
+    .supervisor-page h2 {
+      font-size: 23px;
+    }
+
+    .supervisor-page .panel-card {
+      padding: 16px !important;
+    }
+  }
+</style>
+
+<div class="container-fluid px-0 supervisor-page">
+
+  <!-- PAGE HEADER -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+      <span class="eyebrow">ADMINISTRATION / USERS</span>
+      <h2 class="fw-bold mb-1">Manage Supervisors</h2>
+      <p class="muted mb-0">
+        Create, search and manage academic project supervisors.
+      </p>
+    </div>
+
+    <a href="/admin" class="btn btn-outline-primary">
+      <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+    </a>
+  </div>
+
+  <!-- STATISTICS -->
+  <div class="row g-3 mb-4">
+
+    <div class="col-sm-6 col-xl-4">
+      <div class="stat-card h-100">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <span>Total Supervisors</span>
+            <strong><%= supervisors.length %></strong>
+          </div>
+          <i class="bi bi-people fs-2"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-4">
+      <div class="stat-card h-100">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <span>Active Supervisors</span>
+            <strong>
+              <%= supervisors.filter(s => s.status === 'active').length %>
+            </strong>
+          </div>
+          <i class="bi bi-person-check fs-2"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-4">
+      <div class="stat-card h-100">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <span>Inactive Supervisors</span>
+            <strong>
+              <%= supervisors.filter(s => s.status === 'inactive').length %>
+            </strong>
+          </div>
+          <i class="bi bi-person-x fs-2"></i>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CREATE SUPERVISOR -->
+  <div class="panel-card mb-4">
+
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <div class="rounded-circle p-2 bg-success bg-opacity-10 text-success">
+        <i class="bi bi-person-plus fs-5"></i>
+      </div>
+
+      <div>
+        <h5 class="mb-0">Add New Supervisor</h5>
+        <small class="muted">
+          Create a new academic supervisor account.
+        </small>
+      </div>
+    </div>
+
+    <hr>
+
+    <form method="POST" action="/admin/supervisors" id="supervisorForm">
+
+      <div class="row g-3">
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Full Name *</label>
+          <input
+            type="text"
+            name="full_name"
+            class="form-control"
+            placeholder="Enter supervisor full name"
+            maxlength="150"
+            autocomplete="name"
+            required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">
+            Username / Staff ID *
+          </label>
+          <input
+            type="text"
+            name="username"
+            class="form-control"
+            placeholder="Enter username or staff ID"
+            maxlength="100"
+            autocomplete="username"
+            required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Email Address *</label>
+          <input
+            type="email"
+            name="email"
+            class="form-control"
+            placeholder="supervisor@example.com"
+            maxlength="150"
+            autocomplete="email"
+            required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Password *</label>
+
+          <div class="input-group">
+            <input
+              type="password"
+              name="password"
+              id="supervisorPassword"
+              class="form-control"
+              placeholder="Minimum 8 characters"
+              minlength="8"
+              autocomplete="new-password"
+              required>
+
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              id="toggleSupervisorPassword"
+              aria-label="Show password">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+
+          <small class="muted">Use at least 8 characters.</small>
+        </div>
+
+        <!-- SEARCHABLE PROGRAM -->
+        <div class="col-md-6">
+
+          <label class="form-label fw-semibold">
+            Program / Department
+          </label>
+
+          <div class="program-picker" id="programPicker">
+
+            <div class="position-relative">
+              <input
+                type="text"
+                id="programSearchInput"
+                class="form-control"
+                placeholder="Type or select a program..."
+                autocomplete="off"
+                aria-label="Search programs"
+                aria-expanded="false">
+
+              <i class="bi bi-chevron-down program-arrow"></i>
+            </div>
+
+            <input
+              type="hidden"
+              name="program_id"
+              id="selectedProgramId"
+              value="">
+
+            <div class="program-dropdown" id="programDropdown">
+
+              <% programs.forEach(program => { %>
+                <button
+                  type="button"
+                  class="program-option"
+                  data-id="<%= program.id %>"
+                  data-name="<%= program.name %>">
+                  <i class="bi bi-mortarboard"></i>
+                  <span><%= program.name %></span>
+                </button>
+              <% }) %>
+
+              <% if (programs.length === 0) { %>
+                <div class="program-empty">
+                  No active programs available.
+                </div>
+              <% } %>
+
+              <div class="program-empty" id="noProgramMatch"
+                   style="display:none;">
+                No matching program found.
+              </div>
+
+            </div>
+          </div>
+
+          <div class="selected-program" id="selectedProgramMessage">
+            <i class="bi bi-check-circle-fill me-1"></i>
+            <span id="selectedProgramName"></span>
+          </div>
+
+          <small class="muted">
+            Start typing to find a program, then select it.
+          </small>
+
+        </div>
+
+        <div class="col-12">
+          <button type="submit" class="btn btn-success px-4">
+            <i class="bi bi-person-check me-1"></i>
+            Create Supervisor
+          </button>
+        </div>
+
+      </div>
+    </form>
+  </div>
+
+  <!-- REGISTERED SUPERVISORS -->
+  <div class="panel-card">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+      <div>
+        <h5 class="mb-1">Registered Supervisors</h5>
+        <p class="muted mb-0">
+          View and manage supervisor accounts.
+        </p>
+      </div>
+
+      <span class="badge text-bg-primary px-3 py-2">
+        <i class="bi bi-people me-1"></i>
+        Total: <%= supervisors.length %>
+      </span>
+
+    </div>
+
+    <!-- LIVE SEARCH -->
+    <div class="supervisor-search mb-2">
+
+      <i class="bi bi-search search-icon"></i>
+
+      <input
+        type="search"
+        id="supervisorSearch"
+        class="form-control"
+        placeholder="Search name, username, email or program..."
+        autocomplete="off">
+
+      <button
+        type="button"
+        id="clearSupervisorSearch"
+        class="clear-search"
+        aria-label="Clear search">
+        <i class="bi bi-x-circle-fill"></i>
+      </button>
+
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+      <small class="muted">
+        <i class="bi bi-lightning-charge text-success"></i>
+        Live search: results appear as you type.
+      </small>
+
+      <span class="search-result-info" id="searchResultCount">
+        Showing <%= supervisors.length %> supervisors
+      </span>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive">
+
+      <table class="table table-hover align-middle supervisor-table">
+
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Supervisor</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Program</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="supervisorTableBody">
+
+          <% supervisors.forEach((s, index) => { %>
+
+            <tr
+              class="supervisor-row"
+              data-search="<%= [s.full_name, s.username, s.email, s.program_name].filter(Boolean).join(' ').toLowerCase() %>">
+
+              <td><%= index + 1 %></td>
+
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="supervisor-avatar">
+                    <i class="bi bi-person-badge fs-5"></i>
+                  </div>
+
+                  <span class="fw-semibold">
+                    <%= s.full_name %>
+                  </span>
+                </div>
+              </td>
+
+              <td><%= s.username || '-' %></td>
+
+              <td><%= s.email %></td>
+
+              <td>
+                <span class="badge text-bg-light border">
+                  <%= s.program_name || 'Not assigned' %>
+                </span>
+              </td>
+
+              <td>
+                <% if (s.status === 'active') { %>
+                  <span class="badge text-bg-success">
+                    <i class="bi bi-check-circle me-1"></i>
+                    Active
+                  </span>
+                <% } else { %>
+                  <span class="badge text-bg-secondary">
+                    <i class="bi bi-pause-circle me-1"></i>
+                    Inactive
+                  </span>
+                <% } %>
+              </td>
+
+              <!-- ACTIONS -->
+              <td>
+                <div class="supervisor-actions">
+
+                  <!-- EDIT BUTTON -->
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editSupervisor<%= s.id %>">
+                    <i class="bi bi-pencil-square"></i>
+                    Edit
+                  </button>
+
+                  <!-- ACTIVATE / DEACTIVATE -->
+                  <form
+                    method="POST"
+                    action="/admin/supervisors/<%= s.id %>/status"
+                    onsubmit="return confirm('Are you sure you want to change this supervisor status?');">
+
+                    <% if (s.status === 'active') { %>
+                      <input type="hidden" name="status" value="inactive">
+                      <button type="submit" class="btn btn-sm btn-outline-warning">
+                        <i class="bi bi-person-x"></i>
+                        Deactivate
+                      </button>
+                    <% } else { %>
+                      <input type="hidden" name="status" value="active">
+                      <button type="submit" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-person-check"></i>
+                        Activate
+                      </button>
+                    <% } %>
+
+                  </form>
+
+                  <!-- DELETE -->
+                  <form
+                    method="POST"
+                    action="/admin/supervisors/<%= s.id %>/delete"
+                    onsubmit="return confirm('Are you sure you want to delete this supervisor? This action cannot be undone.');">
+
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                      <i class="bi bi-trash"></i>
+                      Delete
+                    </button>
+
+                  </form>
+
+                </div>
+              </td>
+
+            </tr>
+
+          <% }) %>
+
+        </tbody>
+
+      </table>
+
+      <div class="no-search-results" id="noSupervisorResults">
+        <i class="bi bi-search"></i>
+        <h6 class="mt-2">No matching supervisors</h6>
+        <p class="muted mb-0">
+          Try another name, username, email or program.
+        </p>
+      </div>
+
+      <% if (supervisors.length === 0) { %>
+        <div class="text-center py-5">
+          <i class="bi bi-person-exclamation fs-1 muted"></i>
+          <h6 class="mt-2">No supervisors registered</h6>
+          <p class="muted mb-0">
+            Create a supervisor account using the form above.
+          </p>
+        </div>
+      <% } %>
+
+    </div>
+
+    <div class="mt-3 muted small">
+      <i class="bi bi-info-circle me-1"></i>
+      Only active supervisors should be assigned to student projects.
+    </div>
+
+  </div>
+
+  <!-- EDIT MODALS: OUTSIDE TABLE -->
+  <% supervisors.forEach(s => { %>
+
+    <div
+      class="modal fade edit-supervisor-modal"
+      id="editSupervisor<%= s.id %>"
+      tabindex="-1"
+      aria-hidden="true">
+
+      <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+          <form
+            method="POST"
+            action="/admin/supervisors/<%= s.id %>/update">
+
+            <div class="modal-header">
+
+              <div>
+                <h5 class="modal-title fw-bold">
+                  <i class="bi bi-pencil-square text-primary me-2"></i>
+                  Edit Supervisor
+                </h5>
+
+                <small class="muted">
+                  Update supervisor account information.
+                </small>
+              </div>
+
+              <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Close">
+              </button>
+
+            </div>
+
+            <div class="modal-body">
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Full Name *</label>
+                <input
+                  type="text"
+                  name="full_name"
+                  class="form-control"
+                  value="<%= s.full_name %>"
+                  maxlength="150"
+                  required>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Username *</label>
+                <input
+                  type="text"
+                  name="username"
+                  class="form-control"
+                  value="<%= s.username || '' %>"
+                  maxlength="100"
+                  required>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Email *</label>
+                <input
+                  type="email"
+                  name="email"
+                  class="form-control"
+                  value="<%= s.email %>"
+                  maxlength="150"
+                  required>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">
+                  Program / Department
+                </label>
+
+                <select name="program_id" class="form-select">
+
+                  <option value="">Not assigned</option>
+
+                  <% programs.forEach(program => { %>
+
+                    <option
+                      value="<%= program.id %>"
+                      <%= String(s.program_id || '') === String(program.id) ? 'selected' : '' %>>
+                      <%= program.name %>
+                    </option>
+
+                  <% }) %>
+
+                </select>
+              </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+              <button
+                type="button"
+                class="btn btn-light"
+                data-bs-dismiss="modal">
+                Cancel
+              </button>
+
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i>
+                Save Changes
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+    </div>
+
+  <% }) %>
+
+</div>
+
+<script>
+  // =====================================
+  // 1. SEARCHABLE PROGRAM DROPDOWN
+  // =====================================
+
+  const programPicker = document.getElementById('programPicker');
+  const programInput = document.getElementById('programSearchInput');
+  const programDropdown = document.getElementById('programDropdown');
+  const selectedProgramId = document.getElementById('selectedProgramId');
+  const selectedProgramMessage = document.getElementById('selectedProgramMessage');
+  const selectedProgramName = document.getElementById('selectedProgramName');
+  const noProgramMatch = document.getElementById('noProgramMatch');
+
+  const programOptions = Array.from(
+    document.querySelectorAll('.program-option')
+  );
+
+  function openProgramDropdown() {
+    programDropdown.classList.add('show');
+    programInput.setAttribute('aria-expanded', 'true');
+    filterPrograms();
+  }
+
+  function closeProgramDropdown() {
+    programDropdown.classList.remove('show');
+    programInput.setAttribute('aria-expanded', 'false');
+  }
+
+  function filterPrograms() {
+    const query = programInput.value.trim().toLowerCase();
+    let matches = 0;
+
+    programOptions.forEach(option => {
+      const name = option.dataset.name.toLowerCase();
+      const visible = name.includes(query);
+
+      option.style.display = visible ? 'flex' : 'none';
+
+      if (visible) matches++;
+    });
+
+    if (noProgramMatch) {
+      noProgramMatch.style.display =
+        matches === 0 && programOptions.length > 0 ? 'block' : 'none';
+    }
+  }
+
+  function selectProgram(option) {
+    const programId = option.dataset.id;
+    const programName = option.dataset.name;
+
+    programInput.value = programName;
+    selectedProgramId.value = programId;
+
+    selectedProgramName.textContent = programName;
+    selectedProgramMessage.classList.add('show');
+
+    closeProgramDropdown();
+  }
+
+  programInput.addEventListener('focus', openProgramDropdown);
+  programInput.addEventListener('click', openProgramDropdown);
+
+  programInput.addEventListener('input', function () {
+    selectedProgramId.value = '';
+    selectedProgramMessage.classList.remove('show');
+    openProgramDropdown();
+  });
+
+  programOptions.forEach(option => {
+    option.addEventListener('click', function () {
+      selectProgram(this);
+    });
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!programPicker.contains(event.target)) {
+      closeProgramDropdown();
+    }
+  });
+
+  document.getElementById('supervisorForm').addEventListener('submit', function () {
+    if (!selectedProgramId.value) {
+      programInput.value = '';
+    }
+  });
+
+
+  // =====================================
+  // 2. SUPERVISOR LIVE SEARCH
+  // =====================================
+
+  const searchInput = document.getElementById('supervisorSearch');
+  const clearButton = document.getElementById('clearSupervisorSearch');
+  const supervisorRows = document.querySelectorAll('.supervisor-row');
+  const noResults = document.getElementById('noSupervisorResults');
+  const resultCount = document.getElementById('searchResultCount');
+
+  function filterSupervisors() {
+    const query = searchInput.value.trim().toLowerCase();
+    let visibleCount = 0;
+
+    supervisorRows.forEach(row => {
+      const searchData = (row.dataset.search || '').toLowerCase();
+      const matches = searchData.includes(query);
+
+      row.style.display = matches ? '' : 'none';
+
+      if (matches) visibleCount++;
+    });
+
+    noResults.style.display =
+      visibleCount === 0 && supervisorRows.length > 0 ? 'block' : 'none';
+
+    resultCount.textContent =
+      `Showing ${visibleCount} of ${supervisorRows.length} supervisors`;
+
+    clearButton.style.display = query ? 'block' : 'none';
+  }
+
+  searchInput.addEventListener('input', filterSupervisors);
+
+  clearButton.addEventListener('click', function () {
+    searchInput.value = '';
+    filterSupervisors();
+    searchInput.focus();
+  });
+
+
+  // =====================================
+  // 3. SHOW / HIDE PASSWORD
+  // =====================================
+
+  const passwordInput = document.getElementById('supervisorPassword');
+  const togglePassword = document.getElementById('toggleSupervisorPassword');
+
+  if (passwordInput && togglePassword) {
+    togglePassword.addEventListener('click', function () {
+      const isPassword = passwordInput.type === 'password';
+
+      passwordInput.type = isPassword ? 'text' : 'password';
+
+      this.innerHTML = isPassword
+        ? '<i class="bi bi-eye-slash"></i>'
+        : '<i class="bi bi-eye"></i>';
+    });
+  }
+</script>
+
+<%- include('../partials/footer') %>

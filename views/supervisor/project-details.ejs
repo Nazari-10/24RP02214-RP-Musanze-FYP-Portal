@@ -1,0 +1,280 @@
+
+<%- include('../partials/header') %>
+
+<div class="mb-4">
+  <span class="eyebrow">SUPERVISOR WORKSPACE</span>
+  <h2>Project details</h2>
+  <p class="muted">Review the project assigned to your account.</p>
+</div>
+
+<!-- Project Information -->
+<div class="panel-card p-4 mb-4">
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h4><%= project.title %></h4>
+    <span class="badge text-bg-secondary"><%= project.status %></span>
+  </div>
+
+  <hr>
+
+  <h6>Student information</h6>
+  <p><strong>Name:</strong> <%= project.student_name %></p>
+  <p><strong>Registration number:</strong> <%= project.registration_number %></p>
+  <p><strong>Email:</strong> <%= project.student_email || '-' %></p>
+  <p><strong>Program:</strong> <%= project.program_name || '-' %></p>
+
+  <hr>
+
+  <h6>Project abstract</h6>
+  <p><%= project.abstract || 'No abstract provided.' %></p>
+
+  <h6 class="mt-4">Problem statement</h6>
+  <p><%= project.problem_statement || 'No problem statement provided.' %></p>
+
+  <div class="mt-4">
+    <a href="/supervisor" class="btn btn-outline-secondary">
+      Back to dashboard
+    </a>
+  </div>
+
+</div>
+
+<!-- Feedback Form -->
+<div class="panel-card p-4 mb-4">
+
+  <h4>Supervisor Feedback</h4>
+  <p class="muted">Provide guidance and update the student's project progress.</p>
+
+  <% if (query && query.error === 'message') { %>
+    <div class="alert alert-danger">
+      Please enter a feedback message.
+    </div>
+  <% } %>
+
+  <% if (query && query.error === 'progress') { %>
+    <div class="alert alert-danger">
+      Progress must be between 0 and 100.
+    </div>
+  <% } %>
+
+  <% if (query && query.success === 'feedback') { %>
+    <div class="alert alert-success">
+      Feedback submitted successfully.
+    </div>
+  <% } %>
+
+  <% if (query && query.success === 'updated') { %>
+    <div class="alert alert-success">
+      Feedback updated successfully.
+    </div>
+  <% } %>
+
+  <% if (query && query.success === 'deleted') { %>
+    <div class="alert alert-success">
+      Feedback deleted successfully.
+    </div>
+  <% } %>
+
+  <% if (query && query.error === 'update') { %>
+    <div class="alert alert-danger">
+      Unable to update feedback. You can only update your own feedback.
+    </div>
+  <% } %>
+
+  <% if (query && query.error === 'delete') { %>
+    <div class="alert alert-danger">
+      Unable to delete feedback. You can only delete your own feedback.
+    </div>
+  <% } %>
+
+  <form method="POST" action="/supervisor/projects/<%= project.id %>/feedback">
+
+    <div class="mb-3">
+      <label class="form-label">Feedback message</label>
+      <textarea
+        name="message"
+        class="form-control"
+        rows="5"
+        placeholder="Write your feedback to the student..."
+        required></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Project progress (%)</label>
+      <input
+        type="number"
+        name="progress_percent"
+        class="form-control"
+        min="0"
+        max="100"
+        step="1"
+        value="0"
+        required>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-send"></i> Submit Feedback
+    </button>
+
+  </form>
+
+</div>
+
+<!-- Feedback History -->
+<div class="panel-card p-4 mb-4">
+
+  <h4>Feedback History</h4>
+  <p class="muted">Previous feedback provided to this student.</p>
+
+  <% if (!feedback || feedback.length === 0) { %>
+
+    <div class="text-center muted py-4">
+      No feedback submitted yet.
+    </div>
+
+  <% } else { %>
+
+    <% feedback.forEach(item => { %>
+
+      <div class="border-bottom py-3">
+
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+
+          <div class="flex-grow-1">
+            <p class="mb-2"><%= item.message %></p>
+
+            <div class="mb-2">
+              <strong>Progress:</strong>
+              <%= item.progress_percent %>%
+            </div>
+
+            <div class="progress mb-2" style="height: 8px;">
+              <div
+                class="progress-bar"
+                role="progressbar"
+                aria-valuenow="<%= item.progress_percent %>"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                data-progress="<%= item.progress_percent %>">
+              </div>
+            </div>
+
+            <small class="muted">
+              <%= item.supervisor_name %> |
+              <%= new Date(item.created_at).toLocaleString() %>
+            </small>
+          </div>
+
+          <% if (user && Number(item.user_id) === Number(user.id)) { %>
+
+            <div class="d-flex gap-2">
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                onclick="showEditForm('<%= item.id %>')">
+                <i class="bi bi-pencil"></i> Update
+              </button>
+
+              <form
+                method="POST"
+                action="/supervisor/projects/<%= project.id %>/feedback/<%= item.id %>/delete"
+                onsubmit="return confirm('Are you sure you want to delete this feedback?');">
+
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
+
+              </form>
+
+            </div>
+
+          <% } %>
+
+        </div>
+
+        <!-- Update Feedback Form -->
+        <% if (user && Number(item.user_id) === Number(user.id)) { %>
+
+          <div id="edit-form-<%= item.id %>" class="mt-3 p-3 border rounded" hidden>
+
+            <h6>Update Feedback</h6>
+
+            <form
+              method="POST"
+              action="/supervisor/projects/<%= project.id %>/feedback/<%= item.id %>/update">
+
+              <div class="mb-3">
+                <label class="form-label">Feedback message</label>
+                <textarea
+                  name="message"
+                  class="form-control"
+                  rows="4"
+                  required><%= item.message %></textarea>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label">Project progress (%)</label>
+                <input
+                  type="number"
+                  name="progress_percent"
+                  class="form-control"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="<%= item.progress_percent %>"
+                  required>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-check-circle"></i> Save Changes
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                onclick="hideEditForm('<%= item.id %>')">
+                Cancel
+              </button>
+
+            </form>
+
+          </div>
+
+        <% } %>
+
+      </div>
+
+    <% }) %>
+
+  <% } %>
+
+</div>
+
+<script>
+document.querySelectorAll('[data-progress]').forEach(bar => {
+  const progress = Number(bar.dataset.progress);
+
+  if (Number.isFinite(progress)) {
+    bar.style.width = Math.min(100, Math.max(0, progress)) + '%';
+  }
+});
+
+function showEditForm(id) {
+  const form = document.getElementById('edit-form-' + id);
+
+  if (form) {
+    form.hidden = false;
+  }
+}
+
+function hideEditForm(id) {
+  const form = document.getElementById('edit-form-' + id);
+
+  if (form) {
+    form.hidden = true;
+  }
+}
+</script>
+
+<%- include('../partials/footer') %>
